@@ -38,4 +38,5 @@ GitHub での構成管理（ブランチ・PR）、GitHub Actions、Vercel へ�
   git stash pop                 # 退避した変更を戻す
   git branch -D feature/古い名前  # マージ済みの古いブランチを削除
   ```
+- squash merge のコミットメッセージ: main に入るコミットの題名は、PR の題名がもとになる（PR #1 では題名がブランチ名のままだったので `Feature/collaboration rules (#1)` になった）。main の履歴を読みやすくするため、PR 作成時（または Merge ボタンを押した後に出る確認欄）で題名を `docs: ○○` のような接頭語＋日本語に直してからマージする。
 - `git switch main` を先にしない理由: 未コミットの変更があるファイルが、切り替え先のブランチでは中身が違う場合、Git は変更が上書きされるのを防ぐため、切り替えを拒否する。
