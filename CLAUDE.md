@@ -142,8 +142,9 @@ Vercel で公開するが周知はせず、YaT が複数ユーザーを装って
 
 ### 2026-12-06（初回セッション・yat-account-book リポジトリ）
 - YaT から開発前の留意事項を受領し、プロジェクト用メモリと CLAUDE.md に反映した（仕様の深堀から始める／4役＋マネージャの視点／初学者向けの丁寧な解説／最新の主流技術を選ぶ／作業前に目的を説明し相談する／Git はコマンド提示のみ／知見を `docs/knowledge/` に逐一記録／閉鎖時もリポジトリは残す／CLAUDE.md は Claude が随時更新してよい）
-- `docs/knowledge/` を作成（README のみ。工程ファイルは各工程の着手時に作る）
+- `docs/knowledge/` を作成（README と、YaT が事前に行った立ち上げ手順の記録 `00_pre-setup.md`。他の工程ファイルは各工程の着手時に作る）
 - 補足: `create-next-app` は git 履歴上すでに実行済み（コミット 7da1530）
+- AGENTS.md を調査。ひな形の `next.config.ts` に `experimental.agentFeedback: true` が入っており、AI に Next.js への報告下書きを作らせるブロックがある。YaT の判断で `agentFeedback: false` に変更し、AGENTS.md の該当ブロックを削除した（`next dev` 起動後も戻らないことを確認。詳細は `docs/knowledge/00_pre-setup.md`）
 - **次回: 下記「dev-strategy で作成」の「次回」より優先して、まず仕様の再検討（深堀）から始める**。ただし YaT から追加の指示があるため、それを受けてから着手する
 
 ### 2026-12-06（dev-strategy で作成）
