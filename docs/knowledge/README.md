@@ -19,7 +19,7 @@ YaT家計簿の開発で得た知見を、工程ごとに記録するフォル�
 | `02_environment.md` | 開発環境の構築 | 開発者／DevOps |
 | `03_implementation.md` | 実装（認証・CRUD・集計・グラフ） | 開発者 |
 | `04_testing.md` | テスト（JSTQB の各工程・Vitest・Playwright） | QA/QC |
-| `05_cicd.md` | GitHub 運用・GitHub Actions・Vercel | DevOps |
+| `05_cicd.md` | GitHub 運用（Git の基本操作を含む）・GitHub Actions・Vercel ※作成済み | DevOps |
 | `06_release-and-close.md` | 本番公開・閉鎖 | DevOps／マネージャ |
 | `07_marketing.md` | 広告動画の作成 | マーケティング |
 | `08_management.md` | 進行管理・スコープ管理・振り返り | マネージャ |
