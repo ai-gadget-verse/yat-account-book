@@ -112,7 +112,10 @@ Vercel で公開するが周知はせず、YaT が複数ユーザーを装って
 - `git push` の案内は `-u` を付けず、ブランチ名を毎回明示する（例: `git push origin feature/xxx`）
 - `gh` コマンドは、YaT が「自動でやって」等と明示的に依頼した場合のみ使う。それ以外は GitHub Web サイトでの操作手順を案内する
 - PR を案内するときは、PR の題名案（接頭語＋日本語。squash merge で main のコミットの題名になる）も示す
-- 作業のまとまり（動作確認まで済んだ区切り）ごとに PR 作成 → CI 成功 → squash merge → ローカル main へ pull を行う。1本の feature ブランチに長く積み上げない
+- **ブランチと PR は長めの単位で切る**（2026-12-06 YaT 決定。PR と pull の手間で作業時間を食わないため）。目安は「工程（フェーズ）ごとに1本」: 例）仕様の深堀と設計書の確定、環境構築、認証の実装、CRUD の実装…。その工程の作業が一通り終わったら PR 作成 → CI 成功 → squash merge → ローカル main へ pull を行う
+  - コミットは工程の途中でも区切りごとに細かく行ってよい（コミット案は随時提示する）。push もバックアップとして随時でよい。PR とマージだけを工程の終わりにまとめる
+  - CLAUDE.md・`docs/knowledge/` の更新や小さな修正は、別ブランチを切らず、そのとき作業中のブランチに含める
+  - 例外: 作業中の工程と無関係で、急いで main に入れたい修正があるときだけ、別ブランチを提案する
 - バージョンが確定・リリースされたら、git タグ（`git tag -a vX.Y.Z` → `git push origin vX.Y.Z`）を提案する
 - ツールの UI や設定の細部など確証がないことは断定しない。「確度が高い一般論」と「不確かな部分」を分け、YaT が確かめられる方法を添える
 - 「簡易調査でよい」はその質問だけに適用する。それ以外の調査は、公式ドキュメントを含む複数の情報源で確認する
@@ -122,7 +125,7 @@ Vercel で公開するが周知はせず、YaT が複数ユーザーを装って
 ## Git ワークフロー・フォルダ構成
 
 - フォルダ構成: `C:\h12h\dev\personal\055_yat-account-book\`（作業用の外側フォルダ。広告動画の素材・スクリーンショット等を置く）の中に、git リポジトリ `yat-account-book\` を置く（既存プロダクトと同じ構成）
-- ブランチ: `main` ＋ 作業ごとの `feature/...`
+- ブランチ: `main` ＋ 工程ごとの `feature/...`（例: `feature/spec-review`）
 - `.env.local`・`node_modules/`・`.next/`・Playwright のレポート等は git 管理外
 
 ---
@@ -147,7 +150,15 @@ Vercel で公開するが周知はせず、YaT が複数ユーザーを装って
 - `docs/knowledge/` を作成（README と、YaT が事前に行った立ち上げ手順の記録 `00_pre-setup.md`。他の工程ファイルは各工程の着手時に作る）
 - 補足: `create-next-app` は git 履歴上すでに実行済み（コミット 7da1530）
 - AGENTS.md を調査。ひな形の `next.config.ts` に `experimental.agentFeedback: true` が入っており、AI に Next.js への報告下書きを作らせるブロックがある。YaT の判断で `agentFeedback: false` に変更し、AGENTS.md の該当ブロックを削除した（`next dev` 起動後も戻らないことを確認。詳細は `docs/knowledge/00_pre-setup.md`）
-- **次回: 下記「dev-strategy で作成」の「次回」より優先して、まず仕様の再検討（深堀）から始める**。ただし YaT から追加の指示があるため、それを受けてから着手する
+- YaT の事前作業（dev-strategy での企画 → GitHub の空リポジトリ作成 → create-next-app → 資料のコピー → リモート接続）を `docs/knowledge/00_pre-setup.md` に手順書として記録した（YaT の覚書き [note] と Claude の補足を併記）。YaT は `git config --global init.defaultBranch main` を実行済み
+- Git 運用の知見を `docs/knowledge/05_cicd.md` に記録した（switch と checkout の違い／squash merge したブランチは再利用しない／PR の題名＝squash 後のコミット名／ブランチと PR の粒度）
+- PR #1（feature/collaboration-rules）・PR #2（feature/knowledge-git-notes）を squash merge 済み。小さな PR が続いて手間がかかったため、**以後はブランチと PR を工程単位にする**と決めた（協働ルールに反映）
+- 現在のブランチ: `feature/spec-review`（main の fc6b56a から作成）。CLAUDE.md と `docs/knowledge/05_cicd.md` の変更がここに未コミットで乗っている（YaT にコミット案を提示済み）
+- **次回: 仕様の再検討（深堀）から始める**（`feature/spec-review` ブランチで作業）
+  1. `docs/product-brief.md` と `docs/design/01〜04` を読み込み、曖昧な点・TODO・抜け漏れを洗い出して一覧にする
+  2. 一覧を YaT と1つずつ相談して決め、設計書に反映する（変更履歴も記録）。スコープ方針（MVP 外は却下）は維持する
+  3. 深堀で得た知見は `docs/knowledge/01_spec.md` に記録する（着手時に作成）
+  4. 設計書の確定後、下記「dev-strategy で作成」の次回項目のうち未了のもの（開発環境の準備・テスト計画書）へ進む。create-next-app は実行済み
 
 ### 2026-12-06（dev-strategy で作成）
 - dev-strategy で、目的・MVP 範囲・技術構成・認証方式・スコープ方針・スケジュールを確定し、このひな形（CLAUDE.md・docs/product-brief.md・docs/design/01〜04）を作成した
