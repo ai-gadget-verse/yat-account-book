@@ -108,6 +108,7 @@ Vercel で公開するが周知はせず、YaT が複数ユーザーを装って
 - 環境構築・外部サービスの設定（Node.js・Docker Desktop・Supabase・Vercel・GitHub など）は**1手順ずつ提示し、完了報告を待ってから次へ進む**
 - **Git 操作（add/commit/push/PR 作成/merge/pull/branch 等）は Claude は一切実行しない**。実行すべきコマンドをテキストで案内するだけにする（add するファイル名・コミットメッセージ案・新規ブランチ名の候補まで具体的に示す）
 - コミットメッセージ案は `feature:` / `docs:` / `chore:` / `fix:` / `test:` 等の接頭語＋日本語本文（`feat:` と省略しない）
+- Git コマンドの案内では、ブランチの切り替えに `git switch`（新規作成は `git switch -c`）、ファイルの変更の取り消しに `git restore` を使う（`git checkout` は使わない。理由は `docs/knowledge/05_cicd.md`）
 - `git push` の案内は `-u` を付けず、ブランチ名を毎回明示する（例: `git push origin feature/xxx`）
 - `gh` コマンドは、YaT が「自動でやって」等と明示的に依頼した場合のみ使う。それ以外は GitHub Web サイトでの操作手順を案内する
 - 作業のまとまり（動作確認まで済んだ区切り）ごとに PR 作成 → CI 成功 → squash merge → ローカル main へ pull を行う。1本の feature ブランチに長く積み上げない
