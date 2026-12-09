@@ -1,12 +1,14 @@
 # 04 DB設計書 — YaT家計簿
 
-> 雛形。「TODO」は未確定。確定した内容は `supabase/migrations/` の SQL と一致させる。
+> 担当ロール: SE（基本設計工程）。確定した内容は `supabase/migrations/` の SQL と一致させる。
 
 ## 変更履歴
 
 | 日付 | 版 | 内容 |
 |------|----|------|
 | 2026-12-06 | 0.1 | 雛形作成 |
+| 2026-12-09 | 0.2 | 基本設計。制約（カテゴリの組み合わせ・日付の範囲・メモの文字数・ユーザー削除時の cascade）、インデックス、集計の方針、マイグレーションの作り方を確定 |
+| 2026-12-09 | 0.2 | 設計レビューを経て PM が承認（確定版） |
 
 ---
 
@@ -14,7 +16,7 @@
 
 | テーブル | 説明 |
 |----------|------|
-| `auth.users` | Supabase Auth が管理する利用者（自分では作らない） |
+| `auth.users` | Supabase Auth が管理する利用者（自分では作らない。理由は `docs/knowledge/01_spec.md`） |
 | `public.transactions` | 収支 |
 
 ## 2. transactions
@@ -22,17 +24,43 @@
 | 列 | 型 | NULL | 既定値 | 制約・説明 |
 |----|----|------|--------|-----------|
 | id | uuid | 不可 | `gen_random_uuid()` | 主キー |
-| user_id | uuid | 不可 | `auth.uid()` | `auth.users(id)` を参照。ユーザー削除時: TODO（cascade） |
-| date | date | 不可 | | 収支の日付 |
-| type | text | 不可 | | `'income'` / `'expense'`（check 制約） |
+| user_id | uuid | 不可 | `auth.uid()` | `auth.users(id)` を参照する外部キー。ユーザーを削除したら、そのユーザーの収支も削除する（`on delete cascade`） |
+| date | date | 不可 | | 収支の日付。2000-01-01〜2099-12-31（check 制約） |
+| type | text | 不可 | | `'income'`（収入）/ `'expense'`（支出）（check 制約） |
 | amount | integer | 不可 | | 1〜9,999,999（check 制約） |
-| category | text | 不可 | | 固定リストの値（check 制約にするか: TODO） |
-| memo | text | 可 | | 最大文字数: TODO |
-| created_at | timestamptz | 不可 | `now()` | |
+| category | text | 不可 | | カテゴリの日本語名。種別との組み合わせが固定リストどおりであること（check 制約。下記） |
+| memo | text | 可 | | 100 文字以内（`char_length(memo) <= 100` の check 制約）。メモなしは NULL |
+| created_at | timestamptz | 不可 | `now()` | 登録日時。同じ日付の並び順に使う |
 
-**インデックス**: TODO（例: `(user_id, date)`。月別一覧の検索用）
+### 2.1 カテゴリの check 制約
 
-## 3. RLS（行レベルセキュリティ）
+種別とカテゴリの組み合わせで確認する。「その他」は収入・支出の両方にあるため、カテゴリだけでは確認できない。
+
+| type | category に許す値 |
+|------|------------------|
+| `'expense'` | 食費・日用品・交通費・住居・水道光熱費・通信費・娯楽・医療・その他 |
+| `'income'` | 給与・副業・その他 |
+
+- カテゴリは日本語名をそのまま保存する。英語のコード（`food` など）にすると変換表が必要になり、Supabase Studio でデータを見たときにも読みにくくなるため
+- カテゴリの一覧はアプリ側にも定数として持つ（画面の選択肢・入力チェック用）。DB の check 制約と内容を一致させる
+
+### 2.2 DB にも制約を持たせる理由
+
+入力チェックは画面とサーバー（Server Actions）で行うが、DB にも同じ規則を check 制約として持たせる。アプリに不具合があっても、不正なデータが DB に入らないようにするため（最後の砦）。
+
+### 2.3 文字数の数え方
+
+- メモの文字数は、コードポイント単位で数える（01 の 4.1 節）
+- Postgres の `char_length` と、JavaScript の `[...memo].length` は同じ数え方になる。`memo.length` は絵文字を 2 文字と数えることがあるため使わない
+- メモは前後の空白を取り除いてから保存し、空になった場合は NULL にする（取り除く処理はアプリ側で行う）
+
+## 3. インデックス
+
+| 名前 | 列 | 目的 |
+|------|----|------|
+| `transactions_user_date_idx` | `(user_id, date desc, created_at desc)` | 月別一覧の検索（ユーザーと日付の範囲で絞る）と並び順（FR-05）を速くする |
+
+## 4. RLS（行レベルセキュリティ）
 
 `transactions` で RLS を有効にし、次のポリシーを設定する。
 
@@ -40,19 +68,25 @@
 |------|------|
 | select | `user_id = auth.uid()` |
 | insert | `user_id = auth.uid()` |
-| update | `user_id = auth.uid()`（変更前・変更後とも） |
+| update | `user_id = auth.uid()`（変更前・変更後とも。`using` と `with check` の両方に書く） |
 | delete | `user_id = auth.uid()` |
 
-- 未ログイン（anon）は一切操作できない
+- ポリシーの対象はログイン中のユーザー（`authenticated` ロール）だけにする。未ログイン（`anon`）は一切操作できない
 - テストでは「ユーザーA でログインし、ユーザーB の id を指定して取得・更新・削除できないこと」を必ず確認する（NFR-01）
 
-## 4. 集計の方針
+## 5. 集計の方針
 
-- 月の集計（FR-09・FR-10）はTODO（アプリ側で合計するか、SQL の集計で取得するか）
-- 「月」の区切りは日本時間で判断する（`date` 型なので時差の影響は受けない）
+- 月の集計（FR-09 の収入合計・支出合計・差額、FR-10 のカテゴリ別支出）は、**その月の収支を取得し、アプリ側で計算する**
+  - 一覧（FR-05）の表示のために同じデータを取得済みなので、DB への問い合わせが 1 回で済む
+  - 計算を独立した関数（画面や DB に依存しない関数）にすると、Vitest で単体テストしやすい
+  - 1 か月分の件数は多くても数百件の想定で、速度の問題はない
+- 「月」の取得範囲: その月の 1 日〜末日（`date >= 月初 and date < 翌月初`）。`date` 型は時刻を持たないため時差の影響を受けない。当月の判定（初期表示）は日本時間で行う（NFR-05）
 
-## 5. マイグレーション
+## 6. マイグレーション
 
 | ファイル | 内容 |
 |----------|------|
-| TODO（例: `supabase/migrations/<日時>_create_transactions.sql`） | テーブル・制約・RLS の作成 |
+| `supabase/migrations/<日時>_create_transactions.sql` | テーブル・制約・インデックス・RLS の作成 |
+
+- ファイルは `supabase migration new create_transactions` で作る。日時の部分は CLI が自動で付ける
+- DB の変更は必ずマイグレーションのファイルで行い、Supabase Studio の画面から直接変更しない（ローカル・CI・本番の DB の中身をそろえるため）
