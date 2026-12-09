@@ -164,7 +164,7 @@ Vercel で公開するが周知はせず、YaT が複数ユーザーを装って
 | 2 | 基本設計 | 方式設計書（02）・画面設計書（03）・DB 設計書（04）の洗い出しと確定 | SE | 完了（02・03 は 0.3 版、04 は 0.2 版。2026-12-09 PM 承認） |
 | 3 | 設計レビュー・承認 | 設計書一式の確定承認（スコープ方針との照合） | PM | 完了（2026-12-09 承認） |
 | 4 | テスト計画 | テスト計画書の作成（テストレベル〈単体・システム・受け入れ〉・範囲・技法・リスク・対象外・終了基準） | テストマネージャ | 完了（0.1 版。2026-12-09 確定） |
-| 5 | 開発環境構築 | ローカル開発環境の準備（Node.js LTS・Docker Desktop・Supabase CLI・各アカウント確認） | DevOps エンジニア | 未着手 |
+| 5 | 開発環境構築 | ローカル開発環境の準備（Node.js LTS・Docker Desktop・Supabase CLI・各アカウント確認） | DevOps エンジニア | 着手中（事前確認済み） |
 | 6 | CI 構築 | CI の土台づくり（lint・型チェック） | DevOps エンジニア | 未着手 |
 | 7 | 実装 | 認証の実装 | PG | 未着手 |
 | 8 | 実装 | 収支データの登録・一覧・編集・削除（CRUD）の実装 | PG | 未着手 |
@@ -196,7 +196,7 @@ Vercel で公開するが周知はせず、YaT が複数ユーザーを装って
 
 > 各セッション終了時に Claude が更新する。新しいものを上に追記。
 
-### 2026-12-09（feature/spec-review）
+### 2026-12-09（feature/spec-review → feature/test-plan → feature/dev-environment）
 - 前回の持ち越し2点（FR-02: ログイン失敗時にどちらが違うかを区別しない／FR-01: 登録済みメールでは登録できない）は YaT が了承した
 - No.2 基本設計（SE）に着手。設計書 02〜04 の TODO と、雛形作成後に変わった技術仕様（Next.js 16 の middleware→proxy、Supabase の publishable key、パスワード上限 72 はバイト数）を洗い出した
 - push はまだしない（YaT 判断）
@@ -205,7 +205,15 @@ Vercel で公開するが周知はせず、YaT が複数ユーザーを装って
 - 工程「仕様の深堀と設計書の確定」が終わったため、`feature/spec-review` を PR → squash merge し、次の工程用に `feature/test-plan` を作る（Git コマンドを YaT に案内済み）
 - `feature/spec-review` の PR を squash merge し、main を pull、`feature/test-plan` を作成した（YaT 実施）
 - No.4 テスト計画（テストマネージャ）に着手。相談 A（テストレベル・RLS の確かめ方・テストタイプ・技法・環境）と相談 B（開始・終了基準・欠陥は GitHub Issues・重要度・状態・指標）を提案どおり決定し、`docs/test/01_test-plan.md`（0.1 版）を作成。知見は `docs/knowledge/04_testing.md` に記録。YaT の確認を経て確定し、No.4 を完了とした
-- **次回: No.5 開発環境構築（DevOps エンジニア）**。Docker Desktop → Supabase CLI → ローカル Supabase の起動 → 各アカウントの確認、の順に1手順ずつ進める
+- `feature/test-plan` の PR を squash merge し、main を pull、`feature/dev-environment` を作成した（YaT 実施）
+- No.5 開発環境構築（DevOps エンジニア）の事前確認を行った: Node.js v24.13.1（LTS）、Docker はインストール済みだがエンジン 27.4.0 と古い、WSL 2.4.13（Docker の要件 2.1.5 以上を満たす）、Windows 11 Home（Linux コンテナのみ。Supabase には十分）。Supabase CLI は `npm install -D supabase` で入れる方針（公式サポート。`-g` は非サポート）。詳細は `docs/knowledge/02_environment.md`
+- **次回: No.5 開発環境構築の手順2から**（`feature/dev-environment` ブランチ）。1手順ずつ提示し、完了報告を待って進める
+  1. Docker Desktop を最新版に更新し、起動を確認する（`docker --version`・`docker run hello-world` 等）
+  2. Supabase CLI を開発用パッケージとして導入する（`npm install -D supabase`）
+  3. `npx supabase init` → `npx supabase start` で起動し、Supabase Studio が開けることを確認する
+  4. `.env.local` を作る（`NEXT_PUBLIC_SUPABASE_URL`・`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`。値は `supabase start` の表示を使う）
+  5. Supabase・Vercel のアカウントにログインできるかを確認する（本番の設定は No.23）
+  - 着手前に、その時点の公式ドキュメントで手順を再確認する。ライブラリ（supabase-js・shadcn/ui・Zod・Vitest・Playwright）は使い始める工程で入れる
 
 ### 2026-12-07（feature/spec-review）
 - 週単位のスケジュールを廃止し、作業をロール（形式的な主体）と工程で管理することにした（「ロール（形式的な主体）と作業項目」を新設）。受け入れテスト工程（プロダクトマネージャ＝ユーザー代表）を追加。ドキュメントは Markdown で統一（将来 .docx 変換の可能性あり）
