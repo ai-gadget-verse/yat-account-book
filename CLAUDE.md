@@ -164,7 +164,7 @@ Vercel で公開するが周知はせず、YaT が複数ユーザーを装って
 | 2 | 基本設計 | 方式設計書（02）・画面設計書（03）・DB 設計書（04）の洗い出しと確定 | SE | 完了（02・03 は 0.3 版、04 は 0.2 版。2026-12-09 PM 承認） |
 | 3 | 設計レビュー・承認 | 設計書一式の確定承認（スコープ方針との照合） | PM | 完了（2026-12-09 承認） |
 | 4 | テスト計画 | テスト計画書の作成（テストレベル〈単体・システム・受け入れ〉・範囲・技法・リスク・対象外・終了基準） | テストマネージャ | 完了（0.1 版。2026-12-09 確定） |
-| 5 | 開発環境構築 | ローカル開発環境の準備（Node.js LTS・Docker Desktop・Supabase CLI・各アカウント確認） | DevOps エンジニア | 着手中（事前確認済み） |
+| 5 | 開発環境構築 | ローカル開発環境の準備（Node.js LTS・Docker Desktop・Supabase CLI・各アカウント確認） | DevOps エンジニア | 完了（2026-12-10） |
 | 6 | CI 構築 | CI の土台づくり（lint・型チェック） | DevOps エンジニア | 未着手 |
 | 7 | 実装 | 認証の実装 | PG | 未着手 |
 | 8 | 実装 | 収支データの登録・一覧・編集・削除（CRUD）の実装 | PG | 未着手 |
@@ -195,6 +195,17 @@ Vercel で公開するが周知はせず、YaT が複数ユーザーを装って
 ## セッション進捗ログ
 
 > 各セッション終了時に Claude が更新する。新しいものを上に追記。
+
+### 2026-12-10（feature/dev-environment）
+- No.5 開発環境構築（DevOps エンジニア）を完了した。詳細は `docs/knowledge/02_environment.md`
+  - Docker Desktop を 29.9.3 に更新し、`hello-world` で動作を確認した
+  - Supabase CLI を開発用パッケージとして導入した（`package.json` は `^3.5.0`、ロックファイルでは 3.6.0）。`npx supabase init`（`supabase/config.jsonc` ができる）→ `npx supabase start` を実行し、Studio（http://localhost:54323）が開けることを確認した。実験的スタック（`SUPABASE_EXPERIMENTAL_STACK`）は使わないと判断した
+  - `.env.local` に `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` を書いた（ローカルの値）
+  - Supabase のアカウントを GitHub 連携で新しく作った（組織 `ai-gadget-verse's Org`、Free）。行き違いで作ってしまった空のプロジェクトは削除済み。Vercel も GitHub 連携でログインでき、プランは Hobby
+  - インストール時に出る `npm warn ERESOLVE`（ESLint 10 と `eslint-config-next` のプラグインの peer 依存の食い違い）は、いまのところ実害なし（`npm run lint` は成功）。No.6 で再確認する
+  - No.23 で Supabase のプロジェクトを作るときの論点（パスワードの保管・地域は東京が有力で Vercel と一緒に決める・Data API はオン）を知見ノートに控えた
+- コミット `64dca10`（Supabase CLI の導入）は YaT が実施済み
+- **次回: No.6 CI 構築（DevOps エンジニア）**。GitHub Actions で lint と型チェックを動かす。着手前に、工程の区切りとして `feature/dev-environment` を PR → squash merge するかを YaT と決める（No.6 は別工程なので、マージしてから `feature/ci` 等を切るのが原則）
 
 ### 2026-12-09（feature/spec-review → feature/test-plan → feature/dev-environment）
 - 前回の持ち越し2点（FR-02: ログイン失敗時にどちらが違うかを区別しない／FR-01: 登録済みメールでは登録できない）は YaT が了承した

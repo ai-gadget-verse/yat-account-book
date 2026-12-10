@@ -86,6 +86,50 @@ YaT家計簿の開発環境構築で得た知見。別プロジェクトへ転�
 - 止めるときは `npx supabase stop`（データは残る）。`--no-backup` を付けるとデータも消える
 - 起動中の URL とキーは `npx supabase status` で、いつでも表示し直せる
 
+---
+
+## 手順4: `.env.local` の作成（ロール: DevOps エンジニア、2026-12-10）
+
+- リポジトリの直下（`package.json` と同じ場所）に `.env.local` を作り、次の2つを書いた。値は `npx supabase status` の表示から取った
+  - `NEXT_PUBLIC_SUPABASE_URL`: 「APIs」の Project URL（ローカルでは `http://127.0.0.1:54321`）
+  - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Publishable key（`sb_publishable_` で始まる値）
+- Secret key（`sb_secret_` で始まる値）は書かない。`NEXT_PUBLIC_` が付いた環境変数はブラウザに配信されるため
+- `git check-ignore -v .env.local` を実行し、`.gitignore` の `.env*` で除外されていることを確認した。このコマンドを使うと、どのファイルのどの行で除外されているかがわかる
+- 値の形式だけを確かめたいときは、値そのものを画面に出さず、「URL の形か」「`sb_publishable_` で始まるか」だけを判定して確認した（秘密の値を会話やログに残さない練習）
+- アプリから実際に読み込めるかは、supabase-js を導入する No.7（認証の実装）で確認する
+
+---
+
+## 手順5: アカウントの確認（ロール: DevOps エンジニア、2026-12-10）
+
+### Supabase
+
+- YaT は Supabase を初めて使うため、アカウントを新しく作った。ログインには GitHub を使うことを推奨した。パスワードが増えず、Vercel とも入口をそろえられるため。そのぶん GitHub の2段階認証が重要になる
+- 無料プラン（Free）の制限（2026-12-10 に公式の料金ページで確認）
+  - 動いている（Active の）プロジェクトは2つまで。オーナー・管理者になっているすべての組織の合計で数える。一時停止中のプロジェクトは数えない
+  - 1週間使われないと、プロジェクトは自動で一時停止される。そのため本番用のプロジェクトは No.23 まで作らない
+- サインアップすると、組織（`<GitHubユーザー名>'s Org`、Free）が作られ、続けて「Create a new project」画面が出た。本来はここで Cancel するべきだった（組織の作成とプロジェクトの作成は別の画面）
+- ハマりどころ: やり取りが行き違い、「Create new project」を押してプロジェクトを作ってしまった。中身は空だったので、Project Settings → General の一番下にある「Delete project」から削除した（プロジェクト名を入力して確定する）。削除したのはプロジェクトだけで、組織とアカウントは残した
+- 教訓: サインアップの直後に出る画面は、組織の作成ではなくプロジェクトの作成のことがある。画面の見出し（Create a new project）を確かめてから入力する
+
+### Vercel
+
+- GitHub 連携でログインできることを確認した。プランは Hobby（無料）
+- Pro の無料トライアルには申し込まない。プロジェクトの作成（Import）は No.23 で行う
+
+### アカウントのまとめ
+
+- GitHub・Supabase・Vercel のログインを、すべて GitHub アカウントにそろえた。GitHub の2段階認証が、全体の安全性を左右する
+- これで No.5 開発環境構築は完了（2026-12-10）
+
+### No.23 でプロジェクトを作るときの論点（その時点の公式ドキュメントで再確認する）
+
+- Database password: 「Generate a password」で作り、パスワード管理ツールに保存する。リポジトリ・`.env.local` には書かない。アプリは使わず、CLI から本番へマイグレーションを反映するときなどに使う見込み
+- Region: Auto ではなく東京を選ぶのが有力。ただし Vercel 側の実行地域との距離も考えて、一緒に決める。地域は作成後に変えられない見込み
+- Data access: 「Enable Data API」は必ずオンにする（supabase-js が使うため）。「新しいテーブルに API のアクセス権限を自動で付ける」「新しいテーブルで RLS を自動で有効にする」は、マイグレーションで明示的に書くので影響しない見込み。作成時に最終判断する
+- 「Connect GitHub」は使わない（DB の変更は CLI で反映する）
+- Project name は `yat-account-book` など
+
 ### 参考（公式ドキュメント）
 
 - Supabase CLI: https://supabase.com/docs/guides/local-development/cli/getting-started
